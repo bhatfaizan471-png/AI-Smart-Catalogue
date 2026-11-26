@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.streamlit/secrets.toml
+secrets.toml
+serviceAccountKey.json
+.streamlit/serviceAccountKey.json
+*serviceAccountKey*.json
+*.db
+.DS_Store
