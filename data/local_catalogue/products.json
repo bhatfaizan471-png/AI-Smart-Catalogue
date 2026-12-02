@@ -1,0 +1,218 @@
+[
+  {
+    "id": "demo-pottery-01",
+    "product_name": "Geometric Hand-Painted Earthen Vase",
+    "category": "Pottery",
+    "price": 1450.0,
+    "description": "Hand-thrown stoneware vase finished with natural mineral slip and geometric brushwork.",
+    "artisan_name": "Ramesh Kumhar (Kutch, Gujarat)",
+    "image_url": "C:\\Users\\manik\\OneDrive\\Desktop\\fcv_project\\AI-Smart-Catalogue\\data\\local_catalogue\\images\\demo-pottery-01.jpg",
+    "created_at": "2026-12-02T18:54:29.354740+00:00",
+    "storage_mode": "local",
+    "cv_processing": {
+      "preset": "Editorial Matte",
+      "method": "Curated Studio",
+      "backdrop": "Original",
+      "aspect_ratio": "Original",
+      "promo_card": false
+    }
+  },
+  {
+    "id": "demo-pottery-02",
+    "product_name": "Indigo & Ochre Terracotta Amphora",
+    "category": "Pottery",
+    "price": 2200.0,
+    "description": "Tall clay amphora featuring hand-drawn botanical and geometric folk motifs.",
+    "artisan_name": "Meera Devi (Jaipur, Rajasthan)",
+    "image_url": "C:\\Users\\manik\\OneDrive\\Desktop\\fcv_project\\AI-Smart-Catalogue\\data\\local_catalogue\\images\\demo-pottery-02.jpg",
+    "created_at": "2026-12-02T18:53:29.354740+00:00",
+    "storage_mode": "local",
+    "cv_processing": {
+      "preset": "Editorial Matte",
+      "method": "Curated Studio",
+      "backdrop": "Original",
+      "aspect_ratio": "Original",
+      "promo_card": false
+    }
+  },
+  {
+    "id": "demo-pottery-03",
+    "product_name": "Gilded Floral Heritage Urn",
+    "category": "Pottery",
+    "price": 4850.0,
+    "description": "Intricately sculpted ceramic urn painted in Mughal floral palettes with warm gold accents.",
+    "artisan_name": "Arjun Singhania (Agra, Uttar Pradesh)",
+    "image_url": "C:\\Users\\manik\\OneDrive\\Desktop\\fcv_project\\AI-Smart-Catalogue\\data\\local_catalogue\\images\\demo-pottery-03.jpg",
+    "created_at": "2026-12-02T18:52:29.354740+00:00",
+    "storage_mode": "local",
+    "cv_processing": {
+      "preset": "Editorial Matte",
+      "method": "Curated Studio",
+      "backdrop": "Original",
+      "aspect_ratio": "Original",
+      "promo_card": false
+    }
+  },
+  {
+    "id": "demo-decor-04",
+    "product_name": "Pierced Brass Jaali Wall Lantern",
+    "category": "Home decor",
+    "price": 3400.0,
+    "description": "Hand-pierced brass sconce lantern casting warm filigree shadow patterns across walls.",
+    "artisan_name": "Farhan Ansari (Moradabad, Uttar Pradesh)",
+    "image_url": "C:\\Users\\manik\\OneDrive\\Desktop\\fcv_project\\AI-Smart-Catalogue\\data\\local_catalogue\\images\\demo-decor-04.jpg",
+    "created_at": "2026-12-02T18:51:29.354740+00:00",
+    "storage_mode": "local",
+    "cv_processing": {
+      "preset": "Editorial Matte",
+      "method": "Curated Studio",
+      "backdrop": "Original",
+      "aspect_ratio": "Original",
+      "promo_card": false
+    }
+  },
+  {
+    "id": "demo-jewel-05",
+    "product_name": "Kundan Emerald Bridal Choker Set",
+    "category": "Jewellery",
+    "price": 8900.0,
+    "description": "Traditional gold-toned Kundan choker with pearl drops and matching chandbali earrings.",
+    "artisan_name": "Sunita Soni (Bikaner, Rajasthan)",
+    "image_url": "C:\\Users\\manik\\OneDrive\\Desktop\\fcv_project\\AI-Smart-Catalogue\\data\\local_catalogue\\images\\demo-jewel-05.jpg",
+    "created_at": "2026-12-02T18:50:29.354740+00:00",
+    "storage_mode": "local",
+    "cv_processing": {
+      "preset": "Editorial Matte",
+      "method": "Curated Studio",
+      "backdrop": "Original",
+      "aspect_ratio": "Original",
+      "promo_card": false
+    }
+  },
+  {
+    "id": "demo-jewel-06",
+    "product_name": "Antique Temple Jhumka & Pendant Set",
+    "category": "Jewellery",
+    "price": 6450.0,
+    "description": "Handcrafted temple-inspired necklace and bell jhumkas with emerald bead tassels.",
+    "artisan_name": "Lakshmi Narayanan (Kumbakonam, Tamil Nadu)",
+    "image_url": "C:\\Users\\manik\\OneDrive\\Desktop\\fcv_project\\AI-Smart-Catalogue\\data\\local_catalogue\\images\\demo-jewel-06.jpg",
+    "created_at": "2026-12-02T18:49:29.354740+00:00",
+    "storage_mode": "local",
+    "cv_processing": {
+      "preset": "Editorial Matte",
+      "method": "Curated Studio",
+      "backdrop": "Original",
+      "aspect_ratio": "Original",
+      "promo_card": false
+    }
+  },
+  {
+    "id": "demo-textile-07",
+    "product_name": "Handwoven Indigo Temple-Border Saree",
+    "category": "Textiles",
+    "price": 5200.0,
+    "description": "Pure handloom cotton-linen saree dyed in natural indigo with crisp temple borders.",
+    "artisan_name": "Ananya Chatterjee (Shantiniketan, West Bengal)",
+    "image_url": "C:\\Users\\manik\\OneDrive\\Desktop\\fcv_project\\AI-Smart-Catalogue\\data\\local_catalogue\\images\\demo-textile-07.jpg",
+    "created_at": "2026-12-02T18:48:29.354740+00:00",
+    "storage_mode": "local",
+    "cv_processing": {
+      "preset": "Editorial Matte",
+      "method": "Curated Studio",
+      "backdrop": "Original",
+      "aspect_ratio": "Original",
+      "promo_card": false
+    }
+  },
+  {
+    "id": "demo-textile-08",
+    "product_name": "Kani Jamawar Paisley Wool Shawl",
+    "category": "Textiles",
+    "price": 7600.0,
+    "description": "Heirloom Kani-woven shawl featuring rich crimson, olive, and ochre paisley panels.",
+    "artisan_name": "Tariq Ahmad Bhat (Srinagar, Kashmir)",
+    "image_url": "C:\\Users\\manik\\OneDrive\\Desktop\\fcv_project\\AI-Smart-Catalogue\\data\\local_catalogue\\images\\demo-textile-08.jpg",
+    "created_at": "2026-12-02T18:47:29.354740+00:00",
+    "storage_mode": "local",
+    "cv_processing": {
+      "preset": "Editorial Matte",
+      "method": "Curated Studio",
+      "backdrop": "Original",
+      "aspect_ratio": "Original",
+      "promo_card": false
+    }
+  },
+  {
+    "id": "demo-textile-09",
+    "product_name": "Sozni Hand-Embroidered Cream Stole",
+    "category": "Textiles",
+    "price": 4300.0,
+    "description": "Fine ivory wool stole adorned with delicate floral Sozni needlework.",
+    "artisan_name": "Zoya Mir (Srinagar, Kashmir)",
+    "image_url": "C:\\Users\\manik\\OneDrive\\Desktop\\fcv_project\\AI-Smart-Catalogue\\data\\local_catalogue\\images\\demo-textile-09.jpg",
+    "created_at": "2026-12-02T18:46:29.354740+00:00",
+    "storage_mode": "local",
+    "cv_processing": {
+      "preset": "Editorial Matte",
+      "method": "Curated Studio",
+      "backdrop": "Original",
+      "aspect_ratio": "Original",
+      "promo_card": false
+    }
+  },
+  {
+    "id": "demo-textile-10",
+    "product_name": "Zari-Bordered Midnight Pashmina Wrap",
+    "category": "Textiles",
+    "price": 9500.0,
+    "description": "Velvety midnight-black wrap framed with intricate antique gold zari brocade.",
+    "artisan_name": "Kavita Sharma (Varanasi, Uttar Pradesh)",
+    "image_url": "C:\\Users\\manik\\OneDrive\\Desktop\\fcv_project\\AI-Smart-Catalogue\\data\\local_catalogue\\images\\demo-textile-10.jpg",
+    "created_at": "2026-12-02T18:45:29.354740+00:00",
+    "storage_mode": "local",
+    "cv_processing": {
+      "preset": "Editorial Matte",
+      "method": "Curated Studio",
+      "backdrop": "Original",
+      "aspect_ratio": "Original",
+      "promo_card": false
+    }
+  },
+  {
+    "id": "demo-craft-11",
+    "product_name": "Monolithic Clay Pedestal & Vessel",
+    "category": "Handicrafts",
+    "price": 6800.0,
+    "description": "Sculptural raw terracotta side table paired with a matte hand-coiled clay vase.",
+    "artisan_name": "Vikramaditya Patel (Ahmedabad, Gujarat)",
+    "image_url": "C:\\Users\\manik\\OneDrive\\Desktop\\fcv_project\\AI-Smart-Catalogue\\data\\local_catalogue\\images\\demo-craft-11.jpg",
+    "created_at": "2026-12-02T18:44:29.354740+00:00",
+    "storage_mode": "local",
+    "cv_processing": {
+      "preset": "Editorial Matte",
+      "method": "Curated Studio",
+      "backdrop": "Original",
+      "aspect_ratio": "Original",
+      "promo_card": false
+    }
+  },
+  {
+    "id": "demo-craft-12",
+    "product_name": "Carved Sunburst Terracotta Wall Plates",
+    "category": "Handicrafts",
+    "price": 3150.0,
+    "description": "Set of hand-carved relief terracotta wall plates and matching earthen vessels.",
+    "artisan_name": "Nandini Verma (Bankura, West Bengal)",
+    "image_url": "C:\\Users\\manik\\OneDrive\\Desktop\\fcv_project\\AI-Smart-Catalogue\\data\\local_catalogue\\images\\demo-craft-12.jpg",
+    "created_at": "2026-12-02T18:43:29.354740+00:00",
+    "storage_mode": "local",
+    "cv_processing": {
+      "preset": "Editorial Matte",
+      "method": "Curated Studio",
+      "backdrop": "Original",
+      "aspect_ratio": "Original",
+      "promo_card": false
+    }
+  }
+]
