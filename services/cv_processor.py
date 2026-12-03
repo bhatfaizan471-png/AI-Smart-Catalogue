@@ -905,12 +905,23 @@ def frame_aspect_ratio(
 
 
 def _load_font(size: int):
-    for font_name in ("arialbd.ttf", "arial.ttf", "DejaVuSans.ttf"):
+    font_candidates = (
+        "arialbd.ttf",
+        "arial.ttf",
+        "DejaVuSans-Bold.ttf",
+        "DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    )
+    for font_name in font_candidates:
         try:
             return ImageFont.truetype(font_name, size)
         except OSError:
             continue
-    return ImageFont.load_default()
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:
+        return ImageFont.load_default()
 
 
 AD_TEMPLATES = [

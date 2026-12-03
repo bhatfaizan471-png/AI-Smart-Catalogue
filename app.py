@@ -1,4 +1,5 @@
 import base64
+from contextlib import ExitStack
 from datetime import datetime, timezone
 from io import BytesIO
 import os
@@ -299,13 +300,141 @@ st.markdown(
         display: block;
     }
 
-    /* Fade-in page animation */
+    /* Smooth cross-document View Transitions & QALBI Atelier Room Choreography */
+    @view-transition {
+        navigation: auto;
+    }
+    ::view-transition-old(root) {
+        animation: qalbiViewFadeOut 0.26s cubic-bezier(0.4, 0, 1, 1) both;
+    }
+    ::view-transition-new(root) {
+        animation: qalbiViewFadeIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes qalbiViewFadeOut {
+        from { opacity: 1; transform: scale(1); }
+        to { opacity: 0; transform: scale(0.992); }
+    }
+    @keyframes qalbiViewFadeIn {
+        from { opacity: 0; transform: scale(1.006); }
+        to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Fade-in page & room-stage entrance animations */
     @keyframes fadeSlideUp {
-        from { opacity: 0; transform: translateY(14px); }
+        from { opacity: 0; transform: translateY(16px); }
         to { opacity: 1; transform: translateY(0); }
     }
+    @keyframes qalbiStageEnterHome {
+        0% { opacity: 0; transform: translate3d(-24px, 16px, 0) scale(0.984); filter: blur(4px); }
+        60% { opacity: 1; filter: blur(0px); }
+        100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0px); }
+    }
+    @keyframes qalbiStageEnterStudio {
+        0% { opacity: 0; transform: translate3d(42px, 14px, 0) scale(0.984); filter: blur(5px); }
+        60% { opacity: 1; filter: blur(0px); }
+        100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0px); }
+    }
+    @keyframes qalbiStageEnterCatalogue {
+        0% { opacity: 0; transform: translate3d(28px, 24px, 0) scale(0.978); filter: blur(5px); }
+        60% { opacity: 1; filter: blur(0px); }
+        100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0px); }
+    }
+    @keyframes qalbiStageEnterAbout {
+        0% { opacity: 0; transform: translate3d(0, 28px, 0) scale(0.98); filter: blur(5px); }
+        60% { opacity: 1; filter: blur(0px); }
+        100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0px); }
+    }
+    @keyframes qalbiStageEnterStatus {
+        0% { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.985); filter: blur(4px); }
+        60% { opacity: 1; filter: blur(0px); }
+        100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0px); }
+    }
+    @keyframes qalbiBlockStagger {
+        0% { opacity: 0; transform: translate3d(0, 18px, 0); }
+        100% { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes qalbiStageRibbonSweep {
+        0% { opacity: 0; transform: scaleX(0.08); }
+        22% { opacity: 0.95; }
+        75% { opacity: 0.72; transform: scaleX(1); }
+        100% { opacity: 0; transform: scaleX(1); }
+    }
+    @keyframes qalbiBackdropBloom {
+        from { opacity: 0; transform: scale(1.06); }
+        to { transform: scale(1); }
+    }
+    @keyframes qalbiPillPop {
+        0% { transform: scale(0.92); }
+        65% { transform: scale(1.07); }
+        100% { transform: scale(1.04); }
+    }
+
     .atelier-fade {
         animation: fadeSlideUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    [class*="st-key-qalbi_page_stage_"] {
+        position: relative;
+        will-change: opacity, transform;
+    }
+    [class*="st-key-qalbi_page_stage_"]::before {
+        content: "";
+        display: block;
+        height: 2px;
+        width: 100%;
+        margin-bottom: 0.55rem;
+        border-radius: 999px;
+        background: linear-gradient(90deg, rgba(196, 113, 68, 0), rgba(196, 113, 68, 0.78), rgba(212, 138, 69, 0.92), rgba(42, 54, 75, 0.5), rgba(196, 113, 68, 0));
+        transform-origin: left center;
+        pointer-events: none;
+        animation: qalbiStageRibbonSweep 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .st-key-qalbi_page_stage_home {
+        animation: qalbiStageEnterHome 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .st-key-qalbi_page_stage_studio {
+        animation: qalbiStageEnterStudio 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .st-key-qalbi_page_stage_catalogue {
+        animation: qalbiStageEnterCatalogue 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .st-key-qalbi_page_stage_about {
+        animation: qalbiStageEnterAbout 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .st-key-qalbi_page_stage_status {
+        animation: qalbiStageEnterStatus 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    [class*="st-key-qalbi_page_stage_"] > div[data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(1) {
+        animation: qalbiBlockStagger 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+    }
+    [class*="st-key-qalbi_page_stage_"] > div[data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(2) {
+        animation: qalbiBlockStagger 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.11s both;
+    }
+    [class*="st-key-qalbi_page_stage_"] > div[data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(3) {
+        animation: qalbiBlockStagger 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+    }
+    [class*="st-key-qalbi_page_stage_"] > div[data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(4) {
+        animation: qalbiBlockStagger 0.68s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+    }
+    [class*="st-key-qalbi_page_stage_"] > div[data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(n+5) {
+        animation: qalbiBlockStagger 0.70s cubic-bezier(0.22, 1, 0.36, 1) 0.30s both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        ::view-transition-old(root),
+        ::view-transition-new(root),
+        .atelier-fade,
+        [class*="st-key-qalbi_page_stage_"],
+        [class*="st-key-qalbi_page_stage_"]::before,
+        [class*="st-key-qalbi_page_stage_"] [data-testid="stElementContainer"],
+        .home-heritage-backdrop,
+        .studio-heritage-backdrop,
+        .catalogue-heritage-backdrop,
+        .about-heritage-backdrop {
+            animation: none !important;
+            transition: none !important;
+            filter: none !important;
+        }
     }
 
     /* Single-Row Pill-Stepper Navigation Bar (Centered below Qalbi) */
@@ -371,6 +500,7 @@ st.markdown(
         box-shadow: 0 8px 20px rgba(36, 48, 68, 0.13);
         border: 1px solid rgba(196, 113, 68, 0.28);
         transform: scale(1.04);
+        animation: qalbiPillPop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) both;
     }
     .pill-sep {
         color: rgba(107, 100, 92, 0.48);
@@ -940,6 +1070,7 @@ elif active_page == "Home":
                 opacity: 0.22;
                 pointer-events: none;
                 z-index: 0;
+                animation: qalbiBackdropBloom 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
             }}
             [data-testid="stAppViewContainer"] > .main,
             [data-testid="stMain"] {{
@@ -967,6 +1098,7 @@ elif active_page == "Studio":
                 opacity: 0.16;
                 pointer-events: none;
                 z-index: 0;
+                animation: qalbiBackdropBloom 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
             }}
             [data-testid="stAppViewContainer"] > .main,
             [data-testid="stMain"] {{
@@ -1042,6 +1174,7 @@ elif active_page == "Catalogue":
                 opacity: 0.18;
                 pointer-events: none;
                 z-index: 0;
+                animation: qalbiBackdropBloom 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
             }}
             [data-testid="stAppViewContainer"] > .main,
             [data-testid="stMain"] {{
@@ -1058,6 +1191,7 @@ elif active_page == "Catalogue":
                 box-shadow: 0 12px 28px rgba(22, 29, 53, 0.10) !important;
                 margin-bottom: 1.1rem !important;
                 transition: transform 0.28s ease, box-shadow 0.28s ease !important;
+                animation: fadeSlideUp 0.62s cubic-bezier(0.22, 1, 0.36, 1) both !important;
             }}
             [class*="st-key-cat_card_"]:hover {{
                 transform: translateY(-4px) !important;
@@ -1090,6 +1224,7 @@ elif active_page == "About":
                 opacity: 0.16;
                 pointer-events: none;
                 z-index: 0;
+                animation: qalbiBackdropBloom 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
             }}
             [data-testid="stAppViewContainer"] > .main,
             [data-testid="stMain"] {{
@@ -1130,6 +1265,10 @@ elif active_page == "About":
 # ==============================================================================
 # 1. HOME PAGE (RUMA-Inspired Architectural Ceramic Landing Page)
 # ==============================================================================
+_active_stage_slug = ITEM_TO_SLUG.get(active_page, "home")
+_page_stage_stack = ExitStack()
+_page_stage_stack.enter_context(st.container(key=f"qalbi_page_stage_{_active_stage_slug}"))
+
 if active_page == "Home":
     hero_stone = _load_hero_stone_uri()
     hero_showcase = _load_hero_showcase_uri()
@@ -1324,8 +1463,16 @@ elif active_page == "Studio":
         batch_images: list[tuple[str, Image.Image]] = []
         if uploaded_files:
             st.session_state.pop("sample_path", None)
+            max_bytes = 15 * 1024 * 1024
             for uf in uploaded_files:
-                batch_images.append((uf.name, Image.open(uf).convert("RGB")))
+                if getattr(uf, "size", 0) > max_bytes:
+                    st.warning(f"Skipped '{uf.name}': file exceeds the 15 MB upload limit.")
+                    continue
+                try:
+                    with Image.open(uf) as opened_img:
+                        batch_images.append((uf.name, opened_img.convert("RGB")))
+                except Exception:
+                    st.error(f"Could not read '{uf.name}'. Please upload a valid JPG, PNG, or WEBP image.")
         elif st.session_state.get("sample_path") and Path(st.session_state["sample_path"]).exists():
             sp = Path(st.session_state["sample_path"])
             batch_images.append((sp.name, Image.open(sp).convert("RGB")))
@@ -2162,6 +2309,8 @@ elif active_page == "⚙ System Status":
             unsafe_allow_html=True,
         )
     st.markdown("</div>", unsafe_allow_html=True)
+
+_page_stage_stack.close()
 
 if active_page != "Studio":
     live_preview_dock(None, None, visible=False)

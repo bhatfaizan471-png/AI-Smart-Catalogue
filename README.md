@@ -1,129 +1,94 @@
-# SIH26090 — Artisan Smart Catalogue (FCV Prototype)
+# QALBI • SIH26090 Smart Catalogue
 
-A beginner-friendly Streamlit application that helps artisans prepare product images and publish product listings to Firebase.
+An AI- and Computer Vision-powered digital cataloguing platform built with Python and Streamlit to help local and marginalized artisans enhance craft photographs and showcase their products online.
 
-## What this prototype does
+## Tech Stack & Architecture
 
-- Upload a product photo.
-- Enhance image luminance using CLAHE (OpenCV, LAB colour space).
-- Segment foreground/background using OpenCV GrabCut.
-- Optionally remove the background using `rembg` (AI model; first run may download model weights).
-- Save product metadata in Cloud Firestore.
-- Upload processed product PNG images to Firebase Storage.
-- Display published products in a catalogue.
+- **Frontend & UI:** Streamlit (`app.py`, custom components in `components/`)
+- **Image Processing:** OpenCV (`opencv-python-headless`) & Pillow (CLAHE contrast enhancement, warmth, sharpness, vignette, pure-OpenCV GrabCut background removal, curated studio backdrops, aspect-ratio framing, promotional card generator)
+- **Product Image Storage:** Cloudinary (`services/cloudinary_service.py`)
+- **Product Metadata Database:** Google Firebase Cloud Firestore (`services/firebase_service.py`) — *no Firebase Storage or Blaze billing plan required*
+- **Offline Fallback Store:** Local JSON + image archive (`services/local_store.py`, `data/local_catalogue/`)
 
-> Scope note: This is an FCV academic prototype for the image-processing and smart-cataloguing parts of SIH26090. It is not a complete marketplace. Payments, shipping, orders, customer chat, artisan verification and advanced product recommendations are not implemented.
+---
 
-## Requirements
+## Project Structure
 
-- Windows 10/11, macOS or Linux
-- Python 3.10 or 3.11 recommended
-- Internet connection for Firebase and first-time model download
-- A Firebase project with Firestore and Storage enabled
-
-## 1. Open in Antigravity / VS Code
-
-1. Extract the ZIP file.
-2. Open the extracted `SIH26090_Smart_Catalogue` folder in Antigravity.
-3. Open the terminal inside that folder.
-
-## 2. Create a virtual environment
-
-### Windows (Command Prompt)
-
-```bat
-py -3.11 -m venv .venv
-.venv\Scripts\activate
-python -m pip install --upgrade pip
-pip install -r requirements.txt
+```text
+SIH26090_Smart_Catalogue/
+├── app.py                              # Main Streamlit entry point
+├── requirements.txt                    # Python dependencies for local & cloud deployment
+├── .gitignore                          # Excludes secrets, keys, .venv, and caches
+├── .streamlit/
+│   ├── config.toml                     # QALBI light theme configuration
+│   └── secrets.toml.example            # Template for Streamlit secrets
+├── services/
+│   ├── firebase_service.py             # Firebase Cloud Firestore client (metadata only)
+│   ├── cloudinary_service.py           # Cloudinary upload & connection service
+│   ├── cv_processor.py                 # OpenCV + Pillow enhancement, cutouts & backdrops
+│   └── local_store.py                  # Local JSON fallback catalogue store
+├── components/
+│   ├── featured_carousel.py            # Auto-advancing interactive Home showcase
+│   ├── before_after_slider.py          # Interactive drag comparison slider
+│   ├── filter_wheel_component.py       # Radial adjustment & category wheel
+│   └── live_preview_dock.py            # Floating Studio preview window
+├── assets/                             # Heritage art, backdrops & sample craft photos
+└── data/local_catalogue/               # Curated local catalogue items & images
 ```
 
-If `py -3.11` is unavailable, use `python -m venv .venv` with your installed Python version.
+---
 
-## 3. Configure Firebase
+## Local Setup
 
-### A. Create Firebase project
+1. **Create and activate a virtual environment**
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\activate
+   pip install -r requirements.txt
+   ```
+   *(On Linux/macOS: `source .venv/bin/activate`)*
 
-1. Open https://console.firebase.google.com/
-2. Create a new project, for example `artisan-smart-catalogue`.
-3. In Build → Firestore Database, create a database. For a college prototype, start in test mode only while developing, then replace test rules before any public use.
-4. In Build → Storage, get the bucket name and enable Storage.
-5. Copy the bucket name exactly from Firebase Storage settings. It may look like `your-project-id.firebasestorage.app` or another bucket name shown in your console.
+2. **Configure local secrets**
+   - Copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml`.
+   - Set `CLOUDINARY_URL = "cloudinary://<API_KEY>:<API_SECRET>@ebnty1lq"`.
+   - Place your Firebase Admin service-account JSON at `.streamlit/serviceAccountKey.json` and set `service_account_path = ".streamlit/serviceAccountKey.json"` (or use `[firebase_service_account]` directly).
 
-### B. Create a service-account key
+3. **Run locally**
+   ```powershell
+   streamlit run app.py
+   ```
 
-1. Open Firebase Project settings → Service accounts.
-2. Select **Generate new private key** and download the JSON file.
-3. Put the downloaded file in the project root and rename it to `serviceAccountKey.json`.
-4. Do not upload this key to GitHub, do not share it, and do not paste it into chat.
-5. Copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml`.
-6. Edit `.streamlit/secrets.toml` and set `service_account_path` and `storage_bucket`.
+---
 
-The app uses Firebase Admin SDK. The service account is a powerful server credential; keep it private. For deployment, use the host's secret manager instead of committing credentials.
+## Deploying to Streamlit Community Cloud
 
-### C. Storage note
+1. Open [https://share.streamlit.io/](https://share.streamlit.io/) and sign in with your GitHub account.
+2. Click **Create app** (or **New app**).
+3. Choose:
+   - **Repository:** your GitHub repo (`bhatfaizan471-png/AI-Smart-Catalogue` or `SIH26090-Smart-Catalogue`)
+   - **Branch:** `main`
+   - **Main file path:** `app.py`
+4. Open **Advanced settings...** and paste your secrets in **Secrets** (TOML format):
+   ```toml
+   CLOUDINARY_URL = "cloudinary://<API_KEY>:<API_SECRET>@<CLOUD_NAME>"
 
-This prototype makes uploaded product images publicly readable so catalogue images can display without customer sign-in. Use only sample/non-sensitive product images during development. For a real deployment, implement authenticated access and appropriate Firebase Storage Security Rules instead of making every image public.
+   [firebase_service_account]
+   type = "service_account"
+   project_id = "smart-catalogue-sih26090"
+   private_key_id = "<FROM_JSON>"
+   private_key = "-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
+   client_email = "<FROM_JSON>"
+   client_id = "<FROM_JSON>"
+   auth_uri = "https://accounts.google.com/o/oauth2/auth"
+   token_uri = "https://oauth2.googleapis.com/token"
+   auth_provider_x509_cert_url = "https://www.googleapis.com/oauth2/v1/certs"
+   client_x509_cert_url = "<FROM_JSON>"
+   ```
+5. Click **Deploy!**. Once live, open **⚙ System Status** in the app to verify both **Firebase Firestore** and **Cloudinary Media** show `✅ Connected`.
 
-Firebase Storage availability and billing requirements can change by project and plan. Check the Firebase console before enabling it; do not assume every Storage operation is included in the no-cost tier.
+---
 
-## 4. Run the application
+## Security Notes
 
-```bat
-streamlit run app.py
-```
-
-Streamlit will open the application in your browser, usually at `http://localhost:8501`.
-
-## 5. Firebase data structure
-
-Firestore collection: `products`
-
-Each document contains:
-- `id`
-- `product_name`
-- `category`
-- `price`
-- `description`
-- `artisan_name`
-- `image_url`
-- `created_at`
-- `cv_processing`
-
-Storage path: `products/<product-id>.png`
-
-## 6. FCV concepts you can explain
-
-| Concept | Where used |
-|---|---|
-| Image enhancement | CLAHE on the L channel in LAB colour space |
-| Colour-space conversion | RGB ↔ LAB |
-| Foreground/background segmentation | OpenCV GrabCut |
-| AI-assisted segmentation | rembg (optional selectable method) |
-| Image representation | NumPy arrays and RGBA alpha channel |
-| Digital cataloguing | Firestore metadata + Storage image |
-
-GrabCut may not perfectly isolate every object, especially when the object and background have similar colours. `rembg` can produce better results on many product images, but results depend on the image and model.
-
-## 7. Troubleshooting
-
-- **Firebase credentials not found:** Confirm `serviceAccountKey.json` is in the project root and `.streamlit/secrets.toml` points to it.
-- **Permission denied:** Confirm the service account belongs to the correct Firebase project and Firestore/Storage are enabled.
-- **Bucket not found:** Copy the exact bucket name shown in Firebase Storage settings.
-- **rembg / ONNX installation issue:** Try `pip install rembg onnxruntime`. If it still fails, use GrabCut for the demonstration.
-- **First rembg run is slow:** The model may need to download on first use.
-- **Catalogue image not loading:** Check that Storage is enabled and the upload completed successfully.
-
-## 8. Suggested demo flow
-
-1. Open the app.
-2. Upload a clear photo of a handmade item.
-3. Apply CLAHE enhancement.
-4. Try GrabCut or rembg background removal.
-5. Enter product details.
-6. Publish to Firebase.
-7. Open Product catalogue and show the saved product.
-
-## Safety and privacy
-
-Never commit `serviceAccountKey.json`, `.streamlit/secrets.toml`, or any private key to GitHub. Do not use real personal/customer data in the prototype. Before public deployment, replace development Firestore rules, secure Storage access, and review Firebase billing.
+- Never commit `.streamlit/secrets.toml`, `serviceAccountKey.json`, or any API secrets to GitHub.
+- No private keys or credentials are printed in the UI or application logs.

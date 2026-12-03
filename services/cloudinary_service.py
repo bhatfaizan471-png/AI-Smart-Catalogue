@@ -29,6 +29,7 @@ class CloudinaryService:
         if not url:
             url = os.environ.get("CLOUDINARY_URL")
 
+        url = str(url).strip() if url else ""
         if not url:
             raise CloudinaryConfigError(
                 "Missing Cloudinary credentials. Please set 'CLOUDINARY_URL' in .streamlit/secrets.toml."

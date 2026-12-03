@@ -52,11 +52,13 @@ class FirebaseService:
         else:
             try:
                 service_account_info = dict(st.secrets["firebase_service_account"])
+                if isinstance(service_account_info.get("private_key"), str):
+                    service_account_info["private_key"] = service_account_info["private_key"].replace("\\n", "\n")
                 cred = credentials.Certificate(service_account_info)
             except Exception as exc:
                 raise FirebaseConfigError(
                     "Firebase service account credentials not found. Ensure 'service_account_path' "
-                    "or 'firebase_service_account' is configured in .streamlit/secrets.toml."
+                    "or '[firebase_service_account]' is configured in .streamlit/secrets.toml."
                 ) from exc
 
         # Initialize Firebase Admin app for Firestore only (no Storage bucket required)
