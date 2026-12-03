@@ -112,6 +112,9 @@ def before_after_slider(
         }}
         .ba-badge-left {{ left: 16px; }}
         .ba-badge-right {{ right: 16px; background: rgba(139, 109, 92, 0.88); }}
+        @media (max-width: 640px) {{
+          .ba-container {{ height: 300px; border-radius: 18px; }}
+        }}
       </style>
     </head>
     <body>

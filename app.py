@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from io import BytesIO
 import os
 from pathlib import Path
+from urllib.parse import quote
 import uuid
 import zipfile
 import cv2
@@ -15,6 +16,7 @@ from services.local_store import LocalCatalogueService
 from components.filter_wheel_component import filter_wheel
 from components.before_after_slider import before_after_slider
 from components.live_preview_dock import live_preview_dock
+from components.featured_carousel import featured_products_carousel
 from services.cv_processor import (
     AD_TEMPLATES,
     ASPECT_RATIOS,
@@ -31,7 +33,7 @@ from services.cv_processor import (
 )
 
 st.set_page_config(
-    page_title="Artisan Atelier • Craft Portfolio & Studio",
+    page_title="QALBI • Craft Portfolio & Studio",
     page_icon="🏺",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -93,20 +95,115 @@ cloudinary_svc = backend["cloudinary"]
 cloud_ready = backend["cloud_ready"]
 local_store = get_local_store()
 
+
+def load_all_catalogue_products() -> list[dict]:
+    """Load merged cloud and local catalogue products, deduplicated newest-first."""
+    cloud_products = firebase.get_products() if cloud_ready else []
+    local_products = local_store.get_products()
+    seen_ids = set()
+    merged = []
+    for item in cloud_products + local_products:
+        pid = item.get("id")
+        if pid and pid in seen_ids:
+            continue
+        if pid:
+            seen_ids.add(pid)
+        merged.append(item)
+    merged.sort(key=lambda r: r.get("created_at", ""), reverse=True)
+    return merged
+
 # ---------------- Global Luxury Editorial Styling ----------------
+
+POTTER_WHEEL_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <ellipse cx="32" cy="54" rx="18" ry="4.5" fill="#5C473C"/>
+  <rect x="29" y="45" width="6" height="9" rx="2" fill="#4A382F"/>
+  <ellipse cx="32" cy="45" rx="22" ry="5.5" fill="#8B6D5C"/>
+  <ellipse cx="32" cy="44" rx="20" ry="4.5" fill="#A68975"/>
+  <circle cx="20" cy="44" r="1.6" fill="#EFE9E1">
+    <animate attributeName="cx" values="14;32;50;32;14" dur="0.7s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="44" cy="44" r="1.4" fill="#EFE9E1" opacity="0.8">
+    <animate attributeName="cx" values="50;32;14;32;50" dur="0.7s" repeatCount="indefinite"/>
+  </circle>
+  <path fill="#B86B4B" stroke="#7A412A" stroke-width="1.4" stroke-linejoin="round"
+        d="M22 43 C20 38 20 34 24 30 C26 27 25 23 23 21 L41 21 C39 23 38 27 40 30 C44 34 44 38 42 43 Z">
+    <animate attributeName="d" dur="1.5s" repeatCount="indefinite" values="
+      M20 43 C19 40 21 37 25 35 C27 34 28 33 27 32 L37 32 C36 33 37 34 39 35 C43 37 45 40 44 43 Z;
+      M23 43 C22 36 22 30 24 23 C25 20 24 18 23 17 L41 17 C40 18 39 20 40 23 C42 30 42 36 41 43 Z;
+      M22 43 C17 37 16 30 24 23 C27 20 26 16 23 14 L41 14 C38 16 37 20 40 23 C48 30 47 37 42 43 Z;
+      M23 43 C21 38 21 33 25 28 C27 25 26 21 24 19 L40 19 C38 21 37 25 39 28 C43 33 43 38 41 43 Z;
+      M20 43 C19 40 21 37 25 35 C27 34 28 33 27 32 L37 32 C36 33 37 34 39 35 C43 37 45 40 44 43 Z"/>
+  </path>
+  <ellipse cx="32" cy="17" rx="9" ry="2.2" fill="#8C482E">
+    <animate attributeName="cy" dur="1.5s" repeatCount="indefinite" values="32;17;14;19;32"/>
+    <animate attributeName="rx" dur="1.5s" repeatCount="indefinite" values="5;9;9.5;8;5"/>
+  </ellipse>
+  <path fill="none" stroke="#F4DFD0" stroke-width="1.5" stroke-linecap="round" opacity="0.7"
+        d="M24 37 C23 33 24 29 26 25">
+    <animate attributeName="opacity" values="0.35;0.85;0.35" dur="0.75s" repeatCount="indefinite"/>
+  </path>
+</svg>"""
+POTTER_WHEEL_DATA_URI = f"data:image/svg+xml,{quote(POTTER_WHEEL_SVG)}"
+
+st.markdown(
+    f"""
+    <style>
+    /* Replace Streamlit's rowing-man running indicator with spinning Potter's Wheel animation */
+    [data-testid="stStatusWidget"] {{
+        background: rgba(247, 243, 238, 0.92) !important;
+        backdrop-filter: blur(10px) !important;
+        border: 1px solid rgba(161, 94, 66, 0.25) !important;
+        border-radius: 999px !important;
+        padding: 0.2rem 0.75rem !important;
+        box-shadow: 0 8px 20px rgba(44, 42, 40, 0.12) !important;
+    }}
+    [data-testid="stStatusWidgetRunningIcon"] {{
+        width: 30px !important;
+        height: 30px !important;
+        min-width: 30px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        background: url("{POTTER_WHEEL_DATA_URI}") center/contain no-repeat !important;
+    }}
+    [data-testid="stStatusWidgetRunningIcon"] svg,
+    [data-testid="stStatusWidgetRunningIcon"] img,
+    [data-testid="stStatusWidgetRunningManIcon"],
+    [data-testid="stStatusWidgetNewYearsIcon"] {{
+        display: none !important;
+    }}
+
+    /* Replace st.spinner circle with Potter's Wheel animation */
+    [data-testid="stSpinnerIcon"] {{
+        width: 34px !important;
+        height: 34px !important;
+        border: none !important;
+        border-radius: 0 !important;
+        animation: none !important;
+        background: url("{POTTER_WHEEL_DATA_URI}") center/contain no-repeat !important;
+    }}
+    [data-testid="stSpinnerIcon"] * {{
+        display: none !important;
+    }}
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 st.markdown(
     """
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Amita:wght@700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&family=Yatra+One&display=swap');
 
     :root {
-        --bg-main: #DED7CF;
-        --bg-card: #EAE4DC;
-        --bg-elevated: #F4EFE9;
-        --text-primary: #2C2A28;
-        --text-secondary: #7A746E;
-        --accent: #8B6D5C;
+        --bg-main: #E8E4E7;
+        --bg-card: #F3EEF0;
+        --bg-elevated: #FBF8F6;
+        --text-primary: #243044;
+        --text-secondary: #5A6475;
+        --accent: #C47144;
+        --accent-rose: #B86F82;
+        --accent-sky: #9AC6E3;
     }
 
     .stApp,
@@ -122,14 +219,85 @@ st.markdown(
     }
 
     .stApp {
-        background-color: #EFE9E1;
-        color: #3C3732;
+        background:
+            radial-gradient(circle at 15% 12%, rgba(168, 212, 240, 0.42), transparent 46%),
+            radial-gradient(circle at 86% 24%, rgba(235, 189, 206, 0.36), transparent 46%),
+            radial-gradient(circle at 65% 86%, rgba(242, 182, 110, 0.24), transparent 48%),
+            #F6F2EF !important;
+        color: #243044;
+        overflow-x: hidden !important;
+    }
+    html, body {
+        overflow-x: hidden !important;
+    }
+    [data-testid="stMainBlockContainer"],
+    .main .block-container {
+        max-width: 1360px !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        padding: clamp(0.8rem, 2vw, 1.8rem) clamp(0.75rem, 2.5vw, 2.4rem) !important;
     }
 
-    /* Hide default Streamlit sidebar toggle & chrome clutter */
+    /* Hide default Streamlit sidebar toggle & move Deploy/Menu options into System Status tab */
     [data-testid="stSidebar"] { display: none; }
     [data-testid="collapsedControl"] { display: none; }
     header[data-testid="stHeader"] { background: transparent; }
+    [data-testid="stAppDeployButton"],
+    [data-testid="stMainMenu"] {
+        display: none !important;
+    }
+
+    /* Centered Calligraphic Qalbi Masthead + Left-to-Right Entrance Animation */
+    @keyframes qalbiAppearLR {
+        0% {
+            clip-path: inset(0 100% 0 0);
+            opacity: 0.15;
+            transform: translateX(-16px);
+        }
+        100% {
+            clip-path: inset(0 0 0 0);
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+    .qalbi-masthead {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        margin: 0.15rem auto 0.95rem auto;
+        padding-top: 0.25rem;
+    }
+    .qalbi-masthead a {
+        display: inline-block;
+        text-decoration: none !important;
+        animation: qalbiAppearLR 1.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+        filter: drop-shadow(0 6px 16px rgba(60, 40, 28, 0.12));
+        transition: transform 0.3s ease;
+    }
+    .qalbi-masthead a:hover {
+        transform: scale(1.03);
+    }
+    .qalbi-wordmark-text {
+        font-family: 'Yatra One', 'Amita', 'Cormorant Garamond', Georgia, serif !important;
+        font-size: clamp(3.1rem, 6vw, 5.1rem) !important;
+        font-weight: 400 !important;
+        letter-spacing: 0.12em !important;
+        line-height: 1.05 !important;
+        background: linear-gradient(115deg, #243044 0%, #9E596B 48%, #D68646 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        display: inline-block;
+        padding: 0 0.25rem;
+    }
+    .qalbi-flourish {
+        width: clamp(160px, 22vw, 260px);
+        height: 12px;
+        margin: 0.1rem auto 0 auto;
+        display: block;
+    }
 
     /* Fade-in page animation */
     @keyframes fadeSlideUp {
@@ -140,23 +308,23 @@ st.markdown(
         animation: fadeSlideUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
-    /* Single-Row Pill-Stepper Navigation Bar */
+    /* Single-Row Pill-Stepper Navigation Bar (Centered below Qalbi) */
     .atelier-navbar {
         position: sticky;
         top: 0.75rem;
         z-index: 90;
         display: flex;
         align-items: center;
-        justify-content: space-between;
+        justify-content: center;
         gap: 1rem;
         padding: 0.65rem 1.4rem;
         margin-bottom: 1.6rem;
         border-radius: 999px;
-        background: rgba(247, 243, 238, 0.78);
+        background: rgba(251, 248, 246, 0.84);
         backdrop-filter: blur(18px);
         -webkit-backdrop-filter: blur(18px);
-        border: 1px solid rgba(255, 255, 255, 0.65);
-        box-shadow: 0 14px 34px rgba(60, 55, 50, 0.08);
+        border: 1px solid rgba(196, 113, 68, 0.24);
+        box-shadow: 0 14px 34px rgba(36, 48, 68, 0.09);
     }
     .atelier-brand {
         font-family: 'Cormorant Garamond', Georgia, serif;
@@ -164,7 +332,7 @@ st.markdown(
         font-weight: 500;
         letter-spacing: 0.28em;
         text-transform: uppercase;
-        color: #3C3732;
+        color: #243044;
         white-space: nowrap;
         text-decoration: none;
     }
@@ -174,9 +342,9 @@ st.markdown(
         gap: 0.2rem;
         padding: 0.28rem 0.45rem;
         border-radius: 999px;
-        background: rgba(161, 94, 66, 0.14);
-        border: 1px solid rgba(161, 94, 66, 0.18);
-        box-shadow: inset 0 1px 2px rgba(60, 55, 50, 0.05);
+        background: rgba(36, 48, 68, 0.06);
+        border: 1px solid rgba(184, 111, 130, 0.22);
+        box-shadow: inset 0 1px 2px rgba(36, 48, 68, 0.05);
     }
     .pill-step {
         display: inline-flex;
@@ -187,20 +355,21 @@ st.markdown(
         font-weight: 500;
         letter-spacing: 0.14em;
         text-transform: uppercase;
-        color: #6B645C !important;
+        color: #546072 !important;
         text-decoration: none !important;
         white-space: nowrap;
         transition: all 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     .pill-step:hover {
-        color: #3C3732 !important;
+        color: #C47144 !important;
         transform: translateY(-1px) scale(1.02);
     }
     .pill-step.active {
-        background: #FAF6F1;
-        color: #3C3732 !important;
+        background: #FFFFFF;
+        color: #243044 !important;
         font-weight: 600;
-        box-shadow: 0 8px 20px rgba(60, 55, 50, 0.16);
+        box-shadow: 0 8px 20px rgba(36, 48, 68, 0.13);
+        border: 1px solid rgba(196, 113, 68, 0.28);
         transform: scale(1.04);
     }
     .pill-sep {
@@ -210,6 +379,8 @@ st.markdown(
         padding: 0 0.15rem;
     }
     .atelier-nav-right {
+        position: absolute;
+        right: 1.15rem;
         display: inline-flex;
         align-items: center;
         gap: 0.65rem;
@@ -246,9 +417,18 @@ st.markdown(
         transform: translateY(-1px) scale(1.03);
         box-shadow: 0 8px 18px rgba(161, 94, 66, 0.28);
     }
-    @media (max-width: 980px) {
-        .atelier-navbar { flex-wrap: wrap; justify-content: center; border-radius: 24px; }
+    @media (max-width: 1080px) {
+        .atelier-navbar { flex-wrap: wrap; justify-content: center; border-radius: 24px; padding: 0.6rem 1rem; gap: 0.65rem; }
+        .atelier-nav-right { position: static; }
         .pill-stepper { flex-wrap: wrap; justify-content: center; }
+    }
+    @media (max-width: 640px) {
+        .atelier-navbar { border-radius: 20px; padding: 0.55rem 0.65rem; gap: 0.45rem; top: 0.35rem; }
+        .atelier-brand { font-size: 1.05rem; letter-spacing: 0.22em; }
+        .pill-stepper { gap: 0.2rem; padding: 0.25rem; border-radius: 16px; }
+        .pill-step { font-size: 0.63rem; padding: 0.34rem 0.65rem; letter-spacing: 0.08em; }
+        .pill-sep { display: none; }
+        .atelier-badge { font-size: 0.62rem; padding: 0.25rem 0.6rem; }
     }
 
     /* Other radio groups (Studio controls) */
@@ -381,25 +561,164 @@ st.markdown(
     }
 
     /* Luxury Pill Buttons */
-    .stButton > button, .stDownloadButton > button {
-        background-color: #2C2A28 !important;
-        color: #F4EFE9 !important;
-        border: none !important;
+    .stButton > button, .stDownloadButton > button, .stLinkButton > a {
+        background-color: #2A364B !important;
+        color: #FAF6F3 !important;
+        border: 1px solid rgba(212, 138, 69, 0.32) !important;
         border-radius: 999px !important;
         padding: 0.6rem 1.6rem !important;
         font-size: 0.85rem !important;
         letter-spacing: 0.08em;
         text-transform: uppercase;
+        text-decoration: none !important;
         transition: all 0.25s ease !important;
     }
-    .stButton > button:hover, .stDownloadButton > button:hover {
-        background-color: #A15E42 !important;
+    .stButton > button:hover, .stDownloadButton > button:hover, .stLinkButton > a:hover {
+        background-color: #C47144 !important;
+        color: #FFFFFF !important;
+        border-color: rgba(235, 189, 206, 0.65) !important;
         transform: translateY(-2px);
-        box-shadow: 0 10px 24px rgba(161, 94, 66, 0.28);
+        box-shadow: 0 10px 24px rgba(196, 113, 68, 0.30);
     }
     .stButton > button:disabled {
-        background-color: #C7BEB4 !important;
-        color: #7A746E !important;
+        background-color: #CFC3B1 !important;
+        color: #7A7168 !important;
+        border-color: transparent !important;
+    }
+
+    /* Modern Neumorphic Soft-UI Craft Form Card (Studio Tab) */
+    .st-key-studio_story_card {
+        background: linear-gradient(145deg, rgba(250, 244, 234, 0.90), rgba(238, 227, 210, 0.86)) !important;
+        backdrop-filter: blur(12px) !important;
+        -webkit-backdrop-filter: blur(12px) !important;
+        border-radius: 34px !important;
+        padding: 1.9rem 1.85rem 1.7rem 1.85rem !important;
+        border: 1px solid rgba(200, 138, 43, 0.28) !important;
+        box-shadow:
+            12px 12px 28px rgba(22, 29, 53, 0.14),
+            -10px -10px 24px rgba(255, 255, 255, 0.72) !important;
+    }
+    .studio-card-header {
+        text-align: center;
+        margin-bottom: 1.2rem;
+    }
+    .studio-card-kicker {
+        font-size: 0.68rem;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8B6D5C;
+        font-weight: 600;
+        margin-bottom: 0.2rem;
+    }
+    .studio-card-title {
+        font-family: 'Cormorant Garamond', Georgia, serif !important;
+        font-size: 1.95rem !important;
+        font-weight: 600 !important;
+        color: #2C2A28 !important;
+        line-height: 1.1;
+    }
+    .st-key-studio_story_card label[data-testid="stWidgetLabel"] p {
+        font-size: 0.78rem !important;
+        font-weight: 500 !important;
+        letter-spacing: 0.04em !important;
+        color: #5C534B !important;
+        padding-left: 0.7rem !important;
+        margin-bottom: 0.25rem !important;
+    }
+    .st-key-studio_story_card [data-baseweb="input"],
+    .st-key-studio_story_card [data-baseweb="base-input"],
+    .st-key-studio_story_card [data-baseweb="select"] > div {
+        background: #EFE9E1 !important;
+        border: 1px solid rgba(255, 255, 255, 0.68) !important;
+        border-radius: 999px !important;
+        box-shadow:
+            inset 4px 4px 9px rgba(158, 144, 128, 0.28),
+            inset -4px -4px 9px rgba(255, 255, 255, 0.88) !important;
+        padding-left: 0.75rem !important;
+        padding-right: 0.65rem !important;
+        min-height: 46px !important;
+        transition: box-shadow 0.25s ease, transform 0.2s ease !important;
+    }
+    .st-key-studio_story_card [data-baseweb="input"]:focus-within,
+    .st-key-studio_story_card [data-baseweb="base-input"]:focus-within,
+    .st-key-studio_story_card [data-baseweb="select"] > div:focus-within {
+        box-shadow:
+            inset 4px 4px 9px rgba(158, 144, 128, 0.24),
+            inset -4px -4px 9px rgba(255, 255, 255, 0.88),
+            0 0 0 2px rgba(161, 94, 66, 0.30) !important;
+    }
+    .st-key-studio_story_card [data-baseweb="input"] input,
+    .st-key-studio_story_card [data-baseweb="base-input"] input {
+        background: transparent !important;
+        color: #2C2A28 !important;
+        font-size: 0.92rem !important;
+    }
+    .st-key-studio_story_card [data-baseweb="textarea"] {
+        background: #EFE9E1 !important;
+        border: 1px solid rgba(255, 255, 255, 0.68) !important;
+        border-radius: 22px !important;
+        box-shadow:
+            inset 4px 4px 9px rgba(158, 144, 128, 0.28),
+            inset -4px -4px 9px rgba(255, 255, 255, 0.88) !important;
+        padding: 0.45rem 0.75rem !important;
+        transition: box-shadow 0.25s ease !important;
+    }
+    .st-key-studio_story_card [data-baseweb="textarea"]:focus-within {
+        box-shadow:
+            inset 4px 4px 9px rgba(158, 144, 128, 0.24),
+            inset -4px -4px 9px rgba(255, 255, 255, 0.88),
+            0 0 0 2px rgba(161, 94, 66, 0.30) !important;
+    }
+    .st-key-studio_story_card [data-baseweb="textarea"] textarea {
+        background: transparent !important;
+        color: #2C2A28 !important;
+        font-size: 0.92rem !important;
+    }
+    .st-key-studio_story_card [data-testid="stNumberInputStepDown"],
+    .st-key-studio_story_card [data-testid="stNumberInputStepUp"] {
+        background: #F7F3EE !important;
+        border-radius: 999px !important;
+        border: 1px solid rgba(255, 255, 255, 0.75) !important;
+        box-shadow:
+            2px 2px 5px rgba(158, 144, 128, 0.22),
+            -2px -2px 5px rgba(255, 255, 255, 0.85) !important;
+        margin: 0 2px !important;
+        width: 30px !important;
+        height: 30px !important;
+        color: #3C3732 !important;
+    }
+    .st-key-studio_story_card [data-testid="stNumberInputStepDown"]:hover,
+    .st-key-studio_story_card [data-testid="stNumberInputStepUp"]:hover {
+        background: #A15E42 !important;
+        color: #FAF7F2 !important;
+    }
+    .studio-card-divider {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        margin: 0.85rem 0 0.65rem 0;
+        color: #8E847A;
+        font-size: 0.76rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+    }
+    .studio-card-divider::before,
+    .studio-card-divider::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: rgba(139, 109, 92, 0.22);
+    }
+
+    /* Soft-UI Upload Zone */
+    [data-testid="stFileUploaderDropzone"] {
+        background: linear-gradient(145deg, #F5EFE8, #EAE3DA) !important;
+        border: 1.5px dashed rgba(161, 94, 66, 0.35) !important;
+        border-radius: 26px !important;
+        box-shadow:
+            inset 3px 3px 8px rgba(158, 144, 128, 0.18),
+            inset -3px -3px 8px rgba(255, 255, 255, 0.75) !important;
+        padding: 1.1rem !important;
     }
 
     /* System Status Cards */
@@ -447,9 +766,36 @@ st.markdown(
         font-weight: 500;
     }
 
+    /* About Hero Responsive Card */
+    .about-hero-card {
+        position: relative;
+        overflow: hidden;
+        border-radius: 30px;
+        padding: clamp(1.5rem, 4vw, 3.5rem) clamp(1.25rem, 4vw, 3rem);
+        margin-bottom: 2.5rem;
+        background: linear-gradient(135deg, #F7F3EE 0%, #EAE1D7 55%, #D8C9B9 100%);
+        box-shadow: 0 22px 50px rgba(60, 55, 50, 0.12);
+        display: grid;
+        grid-template-columns: 1.3fr 0.7fr;
+        gap: clamp(1.25rem, 3vw, 2.5rem);
+        align-items: center;
+    }
+
     @media (max-width: 900px) {
         .collection-grid { grid-template-columns: 1fr; }
+        .about-hero-card { grid-template-columns: 1fr; }
         .atelier-footer { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 640px) {
+        .st-key-studio_story_card {
+            padding: 1.25rem 1.05rem !important;
+            border-radius: 24px !important;
+        }
+        .atelier-footer {
+            grid-template-columns: 1fr;
+            gap: 1.15rem;
+            margin-top: 2.5rem;
+        }
     }
     </style>
     """,
@@ -487,18 +833,11 @@ for idx, item in enumerate(NAV_ITEMS):
     if idx < len(NAV_ITEMS) - 1:
         nav_links_html.append('<span class="pill-sep">›</span>')
 
+QALBI_FLOURISH_SVG = '<svg class="qalbi-flourish" viewBox="0 0 260 16" xmlns="http://www.w3.org/2000/svg"><path d="M12 10 Q130 1 248 10" stroke="#D48A45" stroke-width="2.2" fill="none" stroke-linecap="round"/><polygon points="130,2 135,7 130,12 125,7" fill="#2A364B"/></svg>'
+
 st.markdown(
-    f"""
-    <div class="atelier-navbar">
-        <a class="atelier-brand" href="?page=home" target="_self">A T E L I E R</a>
-        <div class="pill-stepper">
-            {''.join(nav_links_html)}
-        </div>
-        <div class="atelier-nav-right">
-            <span class="atelier-badge">{mode_badge}</span>
-        </div>
-    </div>
-    """,
+    f'<div class="qalbi-masthead"><a href="?page=home" target="_self" title="QALBI Home"><span class="qalbi-wordmark-text">QALBI</span>{QALBI_FLOURISH_SVG}</a></div>'
+    f'<div class="atelier-navbar"><div class="pill-stepper">{"".join(nav_links_html)}</div><div class="atelier-nav-right"><span class="atelier-badge">{mode_badge}</span></div></div>',
     unsafe_allow_html=True,
 )
 
@@ -535,55 +874,257 @@ def _load_art_uri(filename: str) -> str:
     return f"data:{mime};base64," + base64.b64encode(p.read_bytes()).decode("ascii")
 
 
-# Subtle ambient corner & margin heritage artpieces across every page
+# Subtle ambient corner & margin heritage artpieces across Home/About/Status (full landscape backdrops on Studio & Catalogue)
 _art_paisley = _load_art_uri("art_paisley_tassel.png")
 _art_turq = _load_art_uri("art_turquoise_illumination.jpg")
 _art_lantern = _load_art_uri("art_heritage_lantern.png")
 _art_elephant = _load_art_uri("art_royal_elephant.png")
-st.markdown(
-    f"""
-    <style>
-    .corner-art-tr {{
-        position: fixed;
-        top: 68px;
-        right: -10px;
-        width: 115px;
-        opacity: 0.24;
-        pointer-events: none;
-        z-index: 1;
-        filter: drop-shadow(0 8px 16px rgba(60, 55, 50, 0.12));
-    }}
-    .corner-art-bl {{
-        position: fixed;
-        bottom: -24px;
-        left: -24px;
-        width: 170px;
-        height: 170px;
-        border-radius: 999px;
-        object-fit: cover;
-        opacity: 0.16;
-        pointer-events: none;
-        z-index: 1;
-    }}
-    .corner-art-br {{
-        position: fixed;
-        bottom: 12px;
-        right: 18px;
-        width: 110px;
-        opacity: 0.22;
-        pointer-events: none;
-        z-index: 1;
-    }}
-    @media (max-width: 900px) {{
-        .corner-art-tr, .corner-art-bl, .corner-art-br {{ display: none; }}
-    }}
-    </style>
-    <img src="{_art_paisley}" class="corner-art-tr" alt="" />
-    <img src="{_art_turq}" class="corner-art-bl" alt="" />
-    <img src="{_art_elephant}" class="corner-art-br" alt="" />
-    """,
-    unsafe_allow_html=True,
-)
+if active_page not in ("Home", "Studio", "Catalogue", "About"):
+    st.markdown(
+        f"""
+        <style>
+        .corner-art-tr {{
+            position: fixed;
+            top: 68px;
+            right: -10px;
+            width: 115px;
+            opacity: 0.24;
+            pointer-events: none;
+            z-index: 1;
+            filter: drop-shadow(0 8px 16px rgba(22, 29, 53, 0.12));
+        }}
+        .corner-art-bl {{
+            position: fixed;
+            bottom: -24px;
+            left: -24px;
+            width: 170px;
+            height: 170px;
+            border-radius: 999px;
+            object-fit: cover;
+            opacity: 0.16;
+            pointer-events: none;
+            z-index: 1;
+        }}
+        .corner-art-br {{
+            position: fixed;
+            bottom: 12px;
+            right: 18px;
+            width: 110px;
+            opacity: 0.22;
+            pointer-events: none;
+            z-index: 1;
+        }}
+        @media (max-width: 900px) {{
+            .corner-art-tr, .corner-art-bl, .corner-art-br {{ display: none; }}
+        }}
+        </style>
+        <img src="{_art_paisley}" class="corner-art-tr" alt="" />
+        <img src="{_art_turq}" class="corner-art-bl" alt="" />
+        <img src="{_art_elephant}" class="corner-art-br" alt="" />
+        """,
+        unsafe_allow_html=True,
+    )
+elif active_page == "Home":
+    _home_bg_uri = _load_art_uri("home_heritage_bg.jpg")
+    if _home_bg_uri:
+        st.markdown(
+            f"""
+            <style>
+            .home-heritage-backdrop {{
+                position: fixed;
+                inset: 0;
+                background-image: url("{_home_bg_uri}");
+                background-size: cover;
+                background-position: center 42%;
+                background-repeat: no-repeat;
+                opacity: 0.22;
+                pointer-events: none;
+                z-index: 0;
+            }}
+            [data-testid="stAppViewContainer"] > .main,
+            [data-testid="stMain"] {{
+                position: relative;
+                z-index: 2;
+            }}
+            </style>
+            <div class="home-heritage-backdrop" aria-hidden="true"></div>
+            """,
+            unsafe_allow_html=True,
+        )
+elif active_page == "Studio":
+    _studio_bg_uri = _load_art_uri("studio_heritage_bg.jpg")
+    if _studio_bg_uri:
+        st.markdown(
+            f"""
+            <style>
+            .studio-heritage-backdrop {{
+                position: fixed;
+                inset: 0;
+                background-image: url("{_studio_bg_uri}");
+                background-size: cover;
+                background-position: center center;
+                background-repeat: no-repeat;
+                opacity: 0.16;
+                pointer-events: none;
+                z-index: 0;
+            }}
+            [data-testid="stAppViewContainer"] > .main,
+            [data-testid="stMain"] {{
+                position: relative;
+                z-index: 2;
+            }}
+            /* High-visibility frosted parchment surfaces for all Studio options */
+            .st-key-studio_story_card {{
+                background: linear-gradient(145deg, rgba(252, 248, 241, 0.96), rgba(242, 233, 219, 0.94)) !important;
+                backdrop-filter: blur(14px) !important;
+                -webkit-backdrop-filter: blur(14px) !important;
+            }}
+            [data-testid="stFileUploaderDropzone"] {{
+                background: rgba(252, 248, 241, 0.95) !important;
+                backdrop-filter: blur(12px) !important;
+                border-color: rgba(158, 46, 36, 0.38) !important;
+                box-shadow: 0 10px 26px rgba(22, 29, 53, 0.10) !important;
+            }}
+            div[data-testid="stRadio"]:not(.st-key-top_nav_radio) > div[role="radiogroup"] label {{
+                background: rgba(252, 248, 241, 0.95) !important;
+                color: #1C2133 !important;
+                border: 1px solid rgba(158, 46, 36, 0.24) !important;
+                box-shadow: 0 4px 12px rgba(22, 29, 53, 0.08) !important;
+                font-weight: 500 !important;
+            }}
+            div[data-testid="stRadio"]:not(.st-key-top_nav_radio) > div[role="radiogroup"] label:hover {{
+                background: #FFFFFF !important;
+                border-color: rgba(158, 46, 36, 0.55) !important;
+            }}
+            [data-testid="stSelectbox"] [data-baseweb="select"] > div,
+            [data-testid="stTextInput"] [data-baseweb="input"],
+            [data-testid="stNumberInput"] [data-baseweb="input"],
+            [data-testid="stTextArea"] [data-baseweb="textarea"] {{
+                background: rgba(252, 248, 241, 0.96) !important;
+                color: #1C2133 !important;
+            }}
+            [data-testid="stCheckbox"],
+            [data-testid="stSlider"] {{
+                background: rgba(252, 248, 241, 0.90) !important;
+                backdrop-filter: blur(10px) !important;
+                padding: 0.45rem 0.85rem !important;
+                border-radius: 16px !important;
+                border: 1px solid rgba(200, 138, 43, 0.24) !important;
+                box-shadow: 0 4px 12px rgba(22, 29, 53, 0.06) !important;
+            }}
+            [data-testid="stWidgetLabel"] p,
+            [data-testid="stSubheader"] h2,
+            [data-testid="stSubheader"] h3,
+            [data-testid="stMarkdownContainer"] h2,
+            [data-testid="stMarkdownContainer"] h3,
+            [data-testid="stMarkdownContainer"] h4 {{
+                color: #181E30 !important;
+                text-shadow: 0 1px 12px rgba(248, 242, 231, 0.95), 0 0 4px rgba(248, 242, 231, 0.9) !important;
+            }}
+            </style>
+            <div class="studio-heritage-backdrop" aria-hidden="true"></div>
+            """,
+            unsafe_allow_html=True,
+        )
+elif active_page == "Catalogue":
+    _cat_bg_uri = _load_art_uri("catalogue_heritage_bg.jpg")
+    if _cat_bg_uri:
+        st.markdown(
+            f"""
+            <style>
+            .catalogue-heritage-backdrop {{
+                position: fixed;
+                inset: 0;
+                background-image: url("{_cat_bg_uri}");
+                background-size: cover;
+                background-position: center center;
+                background-repeat: no-repeat;
+                opacity: 0.18;
+                pointer-events: none;
+                z-index: 0;
+            }}
+            [data-testid="stAppViewContainer"] > .main,
+            [data-testid="stMain"] {{
+                position: relative;
+                z-index: 2;
+            }}
+            [class*="st-key-cat_card_"] {{
+                background: linear-gradient(155deg, rgba(252, 248, 241, 0.94), rgba(243, 235, 222, 0.91)) !important;
+                backdrop-filter: blur(12px) !important;
+                -webkit-backdrop-filter: blur(12px) !important;
+                border-radius: 24px !important;
+                padding: 0.95rem 0.95rem 1.05rem 0.95rem !important;
+                border: 1px solid rgba(158, 46, 36, 0.20) !important;
+                box-shadow: 0 12px 28px rgba(22, 29, 53, 0.10) !important;
+                margin-bottom: 1.1rem !important;
+                transition: transform 0.28s ease, box-shadow 0.28s ease !important;
+            }}
+            [class*="st-key-cat_card_"]:hover {{
+                transform: translateY(-4px) !important;
+                box-shadow: 0 18px 36px rgba(22, 29, 53, 0.16) !important;
+                border-color: rgba(200, 138, 43, 0.45) !important;
+            }}
+            [data-testid="stSubheader"] h2,
+            [data-testid="stSubheader"] h3 {{
+                color: #181E30 !important;
+                text-shadow: 0 1px 12px rgba(248, 242, 231, 0.96) !important;
+            }}
+            </style>
+            <div class="catalogue-heritage-backdrop" aria-hidden="true"></div>
+            """,
+            unsafe_allow_html=True,
+        )
+elif active_page == "About":
+    _about_bg_uri = _load_art_uri("about_heritage_bg.jpg")
+    if _about_bg_uri:
+        st.markdown(
+            f"""
+            <style>
+            .about-heritage-backdrop {{
+                position: fixed;
+                inset: 0;
+                background-image: url("{_about_bg_uri}");
+                background-size: cover;
+                background-position: center center;
+                background-repeat: no-repeat;
+                opacity: 0.16;
+                pointer-events: none;
+                z-index: 0;
+            }}
+            [data-testid="stAppViewContainer"] > .main,
+            [data-testid="stMain"] {{
+                position: relative;
+                z-index: 2;
+            }}
+            .about-hero-card {{
+                background: linear-gradient(135deg, rgba(252, 248, 241, 0.95) 0%, rgba(242, 232, 216, 0.92) 60%, rgba(232, 217, 194, 0.90) 100%) !important;
+                backdrop-filter: blur(14px) !important;
+                -webkit-backdrop-filter: blur(14px) !important;
+                border: 1px solid rgba(200, 138, 43, 0.28) !important;
+            }}
+            .about-quote-box {{
+                background: rgba(252, 248, 241, 0.90) !important;
+                backdrop-filter: blur(10px) !important;
+                border-radius: 22px !important;
+                border: 1px solid rgba(200, 138, 43, 0.24) !important;
+                box-shadow: 0 10px 26px rgba(22, 29, 53, 0.08) !important;
+            }}
+            .art-card {{
+                background: linear-gradient(155deg, rgba(252, 248, 241, 0.95), rgba(242, 233, 219, 0.92)) !important;
+                backdrop-filter: blur(12px) !important;
+                border: 1px solid rgba(158, 46, 36, 0.18) !important;
+            }}
+            [data-testid="stMarkdownContainer"] h2,
+            [data-testid="stMarkdownContainer"] h3,
+            [data-testid="stCaptionContainer"] p {{
+                color: #181E30 !important;
+                text-shadow: 0 1px 12px rgba(248, 242, 231, 0.96) !important;
+            }}
+            </style>
+            <div class="about-heritage-backdrop" aria-hidden="true"></div>
+            """,
+            unsafe_allow_html=True,
+        )
 
 
 # ==============================================================================
@@ -600,15 +1141,16 @@ if active_page == "Home":
         .ruma-hero {{
             position: relative;
             overflow: hidden;
-            border-radius: 18px;
+            border-radius: 22px;
             background:
-                linear-gradient(125deg, #F3EEE8 0%, #F0EAE2 48%, rgba(212, 199, 185, 0.72) 64%, rgba(182, 166, 150, 0.35) 100%),
-                {stone_bg_css}
-                linear-gradient(135deg, #EAE2D8, #C9BCB0);
-            padding: 1.8rem 3rem 3.4rem 3rem;
+                linear-gradient(125deg, rgba(251, 247, 243, 0.90) 0%, rgba(244, 232, 236, 0.84) 52%, rgba(210, 232, 247, 0.76) 100%);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: clamp(1.35rem, 3.5vw, 3rem) clamp(1.1rem, 4vw, 3rem) clamp(1.8rem, 4vw, 3.4rem) clamp(1.1rem, 4vw, 3rem);
             margin-bottom: 2.2rem;
-            box-shadow: 0 24px 56px rgba(44, 42, 40, 0.14);
-            color: #3C3732;
+            box-shadow: 0 24px 56px rgba(36, 48, 68, 0.12);
+            border: 1px solid rgba(212, 138, 69, 0.24);
+            color: #243044;
         }}
         .ruma-topbar {{
             display: flex;
@@ -654,7 +1196,7 @@ if active_page == "Home":
             margin: 0 0 1.4rem 0;
         }}
         .ruma-accent {{
-            color: #A15E42;
+            color: #C47144;
         }}
         .ruma-kicker {{
             font-size: 0.72rem;
@@ -702,8 +1244,12 @@ if active_page == "Home":
             text-shadow: 0 2px 8px rgba(0,0,0,0.35);
         }}
         @media (max-width: 820px) {{
-            .ruma-grid {{ grid-template-columns: 1fr; }}
+            .ruma-grid {{ grid-template-columns: 1fr; gap: 1.5rem; }}
             .ruma-links {{ display: none; }}
+            .ruma-stage {{ min-height: auto !important; justify-content: center !important; }}
+            .ruma-contact-circle {{ width: 64px; height: 64px; font-size: 0.58rem; right: 6%; top: 10%; }}
+            .ruma-discover {{ right: 8%; bottom: 6%; }}
+            .ruma-kicker {{ max-width: 100%; }}
         }}
         </style>
         <div class="ruma-hero atelier-fade">
@@ -718,7 +1264,7 @@ if active_page == "Home":
                         Handcrafted ceramics, pottery &amp; artisan textiles for everyday living
                     </div>
                 </div>
-                <div class="ruma-stage" style="position: relative; width: 100%; display: flex; justify-content: flex-end;">
+                <div class="ruma-stage" style="position: relative; width: 100%;">
                     <img
                         src="{hero_showcase}"
                         alt="Handcrafted textured linen and burlap art"
@@ -745,88 +1291,7 @@ if active_page == "Home":
             st.session_state["active_page"] = "Catalogue"
             st.rerun()
 
-    st.markdown("## Featured Collections")
-    st.caption("Curated craft stories from independent workshops and ceramic studios.")
-
-    col_a, col_b = st.columns([1.15, 1], gap="large")
-    with col_a:
-        st.markdown(
-            f"""
-            <div class="art-card atelier-fade">
-                {_editorial_svg_art(
-                    "linear-gradient(135deg, #D9CFC4 0%, #B7A492 100%)",
-                    '<svg width="120" height="140" viewBox="0 0 120 140" fill="none"><path d="M42 22h36l-4 18c16 14 22 36 14 60-5 15-16 24-28 24s-23-9-28-24c-8-24-2-46 14-60l-4-18z" fill="#F4EFE9" fill-opacity="0.92"/></svg>'
-                )}
-                <div class="art-card-body">
-                    <div class="art-card-tag">Collection 01</div>
-                    <div class="art-card-title">Featured Pottery</div>
-                    <div class="art-card-desc">
-                        Wheel-thrown stoneware and matte mineral glazes shaped for calm, tactile living spaces.
-                    </div>
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with col_b:
-        st.markdown(
-            f"""
-            <div class="art-card atelier-fade">
-                {_editorial_svg_art(
-                    "linear-gradient(135deg, #C79F88 0%, #8B6D5C 100%)",
-                    '<svg width="130" height="140" viewBox="0 0 130 140" fill="none"><ellipse cx="65" cy="82" rx="38" ry="42" fill="#F2E7DD" fill-opacity="0.9"/><rect x="49" y="26" width="32" height="18" rx="6" fill="#F2E7DD" fill-opacity="0.9"/></svg>'
-                )}
-                <div class="art-card-body">
-                    <div class="art-card-tag">Collection 02</div>
-                    <div class="art-card-title">Featured Terracotta</div>
-                    <div class="art-card-desc">
-                        Sun-baked earthen vessels and sculptural amphoras celebrating raw clay warmth.
-                    </div>
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    col_c, col_d = st.columns([1, 1.25], gap="large")
-    with col_c:
-        st.markdown(
-            f"""
-            <div class="art-card atelier-fade">
-                {_editorial_svg_art(
-                    "linear-gradient(135deg, #CFC7BC 0%, #9E9488 100%)",
-                    '<svg width="140" height="120" viewBox="0 0 140 120" fill="none"><rect x="26" y="22" width="88" height="76" rx="14" stroke="#F4EFE9" stroke-width="5"/><line x1="26" y1="48" x2="114" y2="48" stroke="#F4EFE9" stroke-width="3"/><line x1="26" y1="72" x2="114" y2="72" stroke="#F4EFE9" stroke-width="3"/></svg>'
-                )}
-                <div class="art-card-body">
-                    <div class="art-card-tag">Collection 03</div>
-                    <div class="art-card-title">Handloom Collection</div>
-                    <div class="art-card-desc">
-                        Organic cotton, raw silk, and natural botanical dyes woven on traditional pit looms.
-                    </div>
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with col_d:
-        st.markdown(
-            f"""
-            <div class="art-card atelier-fade">
-                {_editorial_svg_art(
-                    "linear-gradient(135deg, #B5A798 0%, #6F5D50 100%)",
-                    '<svg width="140" height="130" viewBox="0 0 140 130" fill="none"><circle cx="70" cy="65" r="42" stroke="#FAF7F2" stroke-width="4" stroke-dasharray="6 6"/><circle cx="70" cy="65" r="18" fill="#FAF7F2" fill-opacity="0.9"/></svg>'
-                )}
-                <div class="art-card-body">
-                    <div class="art-card-tag">Collection 04</div>
-                    <div class="art-card-title">Studio Showcase</div>
-                    <div class="art-card-desc">
-                        Behind the lens—transform everyday workshop photographs into gallery-ready product stories.
-                    </div>
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+    featured_products_carousel(load_all_catalogue_products(), interval_ms=1000, height=635)
 
 # ==============================================================================
 # 2. STUDIO PAGE (Photo Enhancement, Radial Filter Wheel, Before/After Slider)
@@ -877,28 +1342,49 @@ elif active_page == "Studio":
             original = None
 
     with right:
-        product_name = st.text_input("Product name", placeholder="e.g. Handcrafted Terracotta Vase")
-        category = st.selectbox(
-            "Category",
-            [
-                "Pottery",
-                "Handicrafts",
-                "Jewellery",
-                "Textiles",
-                "Woodwork",
-                "Paintings",
-                "Home decor",
-                "Toys",
-                "Other",
-            ],
-        )
-        price = st.number_input("Price (₹)", min_value=0.0, value=0.0, step=50.0)
-        description = st.text_area(
-            "Product description",
-            placeholder="Describe the clay, glaze, weave, or craft story behind this piece.",
-        )
-        artisan_name = st.text_input("Artisan / studio name")
-        contact_handle = st.text_input("Contact / UPI / Instagram (optional)", placeholder="e.g. @atelier.jaipur")
+        with st.container(key="studio_story_card"):
+            st.markdown(
+                """
+                <div class="studio-card-header">
+                    <div class="studio-card-kicker">Craft Listing</div>
+                    <div class="studio-card-title">Piece &amp; Artisan Story</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            product_name = st.text_input("Product name", placeholder="e.g. Handcrafted Terracotta Vase")
+            category = st.selectbox(
+                "Category",
+                [
+                    "Pottery",
+                    "Handicrafts",
+                    "Jewellery",
+                    "Textiles",
+                    "Woodwork",
+                    "Paintings",
+                    "Home decor",
+                    "Toys",
+                    "Other",
+                ],
+            )
+            price = st.number_input("Price (₹)", min_value=0.0, value=0.0, step=50.0)
+            description = st.text_area(
+                "Product description",
+                placeholder="Describe the clay, glaze, weave, or craft story behind this piece.",
+            )
+            st.markdown('<div class="studio-card-divider">Artisan Provenance</div>', unsafe_allow_html=True)
+            artisan_name = st.text_input("Artisan / studio name", placeholder="e.g. Ramesh Kumhar Workshop")
+            contact_handle = st.text_input("Contact / UPI / Instagram (optional)", placeholder="e.g. @qalbi_art_gallery")
+            auto_open_cat = st.checkbox("Open Catalogue immediately after upload", value=True, key="studio_auto_open_cat")
+            top_publish_clicked = st.button(
+                "🚀 Upload & Publish to Catalogue  →",
+                key="studio_top_publish",
+                type="primary",
+                disabled=(original is None),
+                width="stretch",
+            )
+            if original is None:
+                st.caption("Upload a craft photo on the left (or pick a sample) to enable publishing.")
 
     st.markdown("---")
     st.subheader("2. Editorial Studio Adjustments")
@@ -1300,15 +1786,30 @@ elif active_page == "Studio":
         live_preview_dock(None, None, visible=False)
 
     st.markdown("---")
-    publish_label = "Publish to Catalogue  →" if cloud_ready else "Save to Lookbook  →"
-    if st.button(publish_label, type="primary", disabled=(original is None)):
+    publish_label = "🚀 Upload & Publish to Catalogue  →" if cloud_ready else "💾 Save to Lookbook  →"
+    bottom_publish_clicked = st.button(
+        publish_label,
+        key="studio_bottom_publish",
+        type="primary",
+        disabled=(original is None),
+    )
+
+    if top_publish_clicked or bottom_publish_clicked:
         if not product_name.strip():
-            st.error("Please enter a product name.")
+            st.error("Please enter a product name before uploading to the Catalogue.")
         else:
-            with st.spinner("Saving your product..."):
+            with st.spinner("Uploading image and publishing to Catalogue..."):
                 try:
                     product_id = str(uuid.uuid4())
-                    image_bytes = image_to_png_bytes(processed if processed is not None else original)
+                    export_img = (processed if processed is not None else original).copy()
+                    # Resize oversized phone photos cleanly for fast, reliable Cloudinary CDN upload
+                    if max(export_img.size) > 1800:
+                        export_img.thumbnail((1800, 1800), Image.Resampling.LANCZOS)
+                    image_bytes = image_to_png_bytes(export_img)
+                    if len(image_bytes) > 9_500_000:
+                        jpg_buf = BytesIO()
+                        export_img.convert("RGB").save(jpg_buf, format="JPEG", quality=90, optimize=True)
+                        image_bytes = jpg_buf.getvalue()
 
                     if cloud_ready:
                         image_url = cloudinary_svc.upload_product_image(product_id, image_bytes)
@@ -1322,6 +1823,7 @@ elif active_page == "Studio":
                         "price": float(price),
                         "description": description.strip(),
                         "artisan_name": artisan_name.strip(),
+                        "contact_handle": contact_handle.strip(),
                         "image_url": image_url,
                         "created_at": datetime.now(timezone.utc).isoformat(),
                         "storage_mode": "cloud" if cloud_ready else "local",
@@ -1338,10 +1840,18 @@ elif active_page == "Studio":
                         firebase.save_product(record)
                     else:
                         local_store.save_product(record)
-                    st.success("Saved to your Catalogue!")
+
+                    st.session_state["just_published_name"] = product_name.strip()
+                    if auto_open_cat:
+                        st.query_params["page"] = "catalogue"
+                        st.session_state["active_page"] = "Catalogue"
                     st.rerun()
                 except Exception as exc:
-                    st.error(f"Could not save product: {exc}")
+                    st.error(f"Could not upload product: {exc}")
+
+    if st.session_state.get("just_published_name") and active_page == "Studio":
+        pub_name = st.session_state.pop("just_published_name")
+        st.success(f"🎉 '{pub_name}' uploaded and published to your Catalogue!")
     st.markdown("</div>", unsafe_allow_html=True)
 
 # ==============================================================================
@@ -1349,9 +1859,12 @@ elif active_page == "Studio":
 # ==============================================================================
 elif active_page == "Catalogue":
     st.markdown('<div class="atelier-fade">', unsafe_allow_html=True)
+    if st.session_state.get("just_published_name"):
+        pub_name = st.session_state.pop("just_published_name")
+        st.success(f"🎉 '{pub_name}' has been uploaded and added to the Catalogue!")
     st.subheader("Artisan Lookbook & Catalogue")
     try:
-        products = firebase.get_products() if cloud_ready else local_store.get_products()
+        products = load_all_catalogue_products()
         if not products:
             st.markdown(
                 "<p style='color:#6B645C; margin-bottom:1.2rem;'>Your lookbook awaits its first published craft piece. Explore our curated heritage motifs below or open the Studio to enhance and publish your own.</p>",
@@ -1409,22 +1922,24 @@ elif active_page == "Catalogue":
                 cols = st.columns(3, gap="large")
                 for index, product in enumerate(filtered):
                     with cols[index % 3]:
-                        image_url = product.get("image_url", "")
-                        if image_url:
-                            try:
-                                st.image(image_url, width="stretch")
-                            except Exception:
-                                st.caption("Image unavailable.")
-                        st.markdown(f"**{product.get('product_name', 'Unnamed piece')}**")
-                        st.caption(f"{product.get('category', 'Other')} • ₹{product.get('price', 0):,.2f}")
-                        if product.get("artisan_name"):
-                            st.caption(f"Crafted by {product['artisan_name']}")
-                        if product.get("description"):
-                            st.write(product["description"])
-                        if not cloud_ready and product.get("id"):
-                            if st.button("Remove", key=f"del_{product['id']}"):
-                                local_store.delete_product(product["id"])
-                                st.rerun()
+                        card_key = f"cat_card_{product.get('id', index)}_{index}"
+                        with st.container(key=card_key):
+                            image_url = product.get("image_url", "")
+                            if image_url:
+                                try:
+                                    st.image(image_url, width="stretch")
+                                except Exception:
+                                    st.caption("Image unavailable.")
+                            st.markdown(f"**{product.get('product_name', 'Unnamed piece')}**")
+                            st.caption(f"{product.get('category', 'Other')} • ₹{product.get('price', 0):,.2f}")
+                            if product.get("artisan_name"):
+                                st.caption(f"Crafted by {product['artisan_name']}")
+                            if product.get("description"):
+                                st.write(product["description"])
+                            if product.get("storage_mode") == "local" and product.get("id"):
+                                if st.button("Remove", key=f"del_{product['id']}"):
+                                    local_store.delete_product(product["id"])
+                                    st.rerun()
     except Exception as exc:
         st.error(f"Could not load catalogue: {exc}")
     st.markdown("</div>", unsafe_allow_html=True)
@@ -1443,28 +1958,16 @@ elif active_page == "About":
 
     st.markdown(
         f"""
-        <div class="atelier-fade" style="
-            position: relative;
-            overflow: hidden;
-            border-radius: 30px;
-            padding: 3.5rem 3rem;
-            margin-bottom: 2.5rem;
-            background: linear-gradient(135deg, #F7F3EE 0%, #EAE1D7 55%, #D8C9B9 100%);
-            box-shadow: 0 22px 50px rgba(60, 55, 50, 0.12);
-            display: grid;
-            grid-template-columns: 1.3fr 0.7fr;
-            gap: 2.5rem;
-            align-items: center;
-        ">
+        <div class="atelier-fade about-hero-card">
             <div>
                 <div style="font-size:0.74rem; letter-spacing:0.26em; text-transform:uppercase; color:#A15E42; margin-bottom:0.8rem;">
-                    The Atelier Manifesto • Heritage &amp; Light
+                    The QALBI Manifesto • Heritage &amp; Light
                 </div>
                 <h1 style="font-family:'Cormorant Garamond', Georgia, serif; font-size:clamp(2.5rem, 4.5vw, 3.8rem); line-height:1.06; color:#3C3732; margin:0 0 1.2rem 0;">
                     Where Ancient Hands Meet Timeless Studio Light.
                 </h1>
                 <p style="font-size:1rem; line-height:1.75; color:#6B645C; max-width:600px;">
-                    Artisan Atelier was born from a simple conviction: master potters, terracotta sculptors,
+                    QALBI was born from a simple conviction: master potters, terracotta sculptors,
                     miniature painters, and handloom weavers deserve the same visual reverence as luxury
                     design houses. Every curve of clay, every gilded thread, and every natural pigment
                     deserves to be seen clearly, honestly, and beautifully.
@@ -1476,12 +1979,12 @@ elif active_page == "About":
             </div>
         </div>
 
-        <div style="text-align:center; max-width:780px; margin: 1.5rem auto 2.8rem auto; padding: 1.5rem 2rem; border-top: 1px solid rgba(60,55,50,0.12); border-bottom: 1px solid rgba(60,55,50,0.12);">
+        <div class="about-quote-box" style="text-align:center; max-width:780px; margin: 1.5rem auto 2.8rem auto; padding: 1.5rem 2rem;">
             <div style="font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-size:1.85rem; line-height:1.35; color:#3C3732;">
                 “Every hand-thrown vessel and handwoven motif carries the quiet signature of its maker—our craft is simply letting that light shine.”
             </div>
             <div style="margin-top:0.65rem; font-size:0.75rem; letter-spacing:0.2em; text-transform:uppercase; color:#A15E42;">
-                Artisan Atelier • Jaipur &amp; New Delhi
+                QALBI • NCET • BANGALURU
             </div>
         </div>
         """,
@@ -1593,11 +2096,71 @@ elif active_page == "⚙ System Status":
     with st.expander("Configuration • Expandable Details", expanded=False):
         project_root = Path(__file__).resolve().parent
         secrets_exists = (project_root / ".streamlit" / "secrets.toml").exists()
-        sa_exists = (project_root / "serviceAccountKey.json").exists()
+        sa_exists = (
+            (project_root / "serviceAccountKey.json").exists()
+            or (project_root / ".streamlit" / "serviceAccountKey.json").exists()
+        )
         st.write(f"**`.streamlit/secrets.toml` present:** {'✅ Yes' if secrets_exists else '❌ No'}")
         st.write(f"**`serviceAccountKey.json` present:** {'✅ Yes' if sa_exists else '❌ No'}")
         st.write(f"**`CLOUDINARY_URL` env set:** {'✅ Yes' if bool(os.environ.get('CLOUDINARY_URL')) else '❌ No'}")
         st.write(f"**Local catalogue directory:** `{local_store.base_dir}`")
+
+    st.markdown("<div style='height:1rem;'></div>", unsafe_allow_html=True)
+    st.subheader("System Controls, Deployment & Loader")
+
+    ctrl_col1, ctrl_col2 = st.columns([1.4, 1], gap="large")
+    with ctrl_col1:
+        st.markdown(
+            """
+            <div class="status-card">
+                <div class="status-card-title">Workspace Actions (Toolbar Controls)</div>
+                <p style="font-size:0.86rem; color:#6B645C; margin-bottom:0.5rem;">
+                    Refresh the application, clear cached images/connections, reset active studio state, or deploy to Streamlit Community Cloud.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        act_c1, act_c2, act_c3 = st.columns(3, gap="small")
+        with act_c1:
+            if st.button("🔄 Rerun App", key="sys_rerun_btn", width="stretch"):
+                st.rerun()
+        with act_c2:
+            if st.button("🧹 Clear Cache", key="sys_clear_cache_btn", width="stretch"):
+                st.cache_data.clear()
+                st.cache_resource.clear()
+                st.success("All application caches cleared.")
+        with act_c3:
+            if st.button("⏹ Stop / Reset", key="sys_reset_btn", width="stretch"):
+                for k in list(st.session_state.keys()):
+                    if k != "active_page":
+                        del st.session_state[k]
+                st.success("Active session buffers reset.")
+
+        dep_c1, dep_c2 = st.columns(2, gap="small")
+        with dep_c1:
+            st.link_button("🚀 Deploy on Streamlit Cloud ↗", "https://share.streamlit.io/", width="stretch")
+        with dep_c2:
+            st.link_button("📦 GitHub Repository ↗", "https://github.com/bhatfaizan471-png/AI-Smart-Catalogue", width="stretch")
+
+        with st.expander("Settings & Theme Information", expanded=False):
+            st.write("**Theme:** QALBI Light (`#EFE9E1` Linen • `#A15E42` Terracotta)")
+            st.write("**Layout:** Wide Responsive Mode (`layout='wide'`)")
+            st.write("**Tip:** Use `Ctrl + P` in your browser to print or save a PDF snapshot of any catalogue view.")
+
+    with ctrl_col2:
+        st.markdown(
+            f"""
+            <div class="status-card" style="text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:230px;">
+                <div class="status-card-title">Active Task &amp; Refresh Loader</div>
+                <img src="{POTTER_WHEEL_DATA_URI}" style="width:76px; height:76px; margin:0.5rem 0;" alt="Potter's Wheel Loader" />
+                <div style="font-size:0.84rem; color:#6B645C; max-width:260px;">
+                    A spinning potter's wheel crafting clay replaces the default running indicator whenever the app loads, refreshes, or runs tasks.
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
     st.markdown("</div>", unsafe_allow_html=True)
 
 if active_page != "Studio":
@@ -1609,20 +2172,20 @@ st.markdown(
     """
     <div class="atelier-footer">
         <div>
-            <strong>About Atelier</strong>
+            <strong>About QALBI</strong>
             Curated craft presentation for independent artisans and studios.
         </div>
         <div>
             <strong>Contact</strong>
-            atelier@artisancraft.studio<br/>Jaipur • New Delhi
+            bhatfaizan471@gmail.com, 9622528290<br/>NCET • BANGALURU
         </div>
         <div>
             <strong>Social Links</strong>
-            Instagram • Pinterest • Journal
+            Instagram • <a href="https://www.instagram.com/qalbi_art_gallery/" target="_blank" style="color:inherit; text-decoration:none;">@qalbi_art_gallery</a>
         </div>
         <div>
             <strong>Copyright</strong>
-            © 2026 Artisan Atelier.<br/>All rights reserved.
+            © 2026 QALBI.<br/>All rights reserved.
         </div>
     </div>
     """,
